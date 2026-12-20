@@ -49,6 +49,9 @@
 		<PackageReference Include="Mailkit" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
 		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+		<PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+		<PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
 		<PackageReference Include="Resend" />
 		<PackageReference Include="Scalar.AspNetCore" />
 		<PackageReference Include="SimpleBase" />

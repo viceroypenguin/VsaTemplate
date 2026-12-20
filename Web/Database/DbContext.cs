@@ -5,6 +5,7 @@ using LinqToDB.Data;
 using LinqToDB.DataProvider.SqlServer;
 using LinqToDB.Mapping;
 using Microsoft.Extensions.Options;
+using VsaTemplate.Web.Infrastructure.Telemetry;
 
 namespace VsaTemplate.Web.Database;
 
@@ -36,6 +37,7 @@ public sealed partial class DbContext(
 		)
 		.UseConnectionString(GetConnectionString(options.Value, initialization))
 		.UseMappingSchema(MappingSchema)
+		.WithDatabaseTelemetry()
 )
 {
 	private static new readonly MappingSchema MappingSchema = BuildMappingSchema();

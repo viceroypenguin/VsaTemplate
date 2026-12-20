@@ -90,6 +90,8 @@ public sealed class ApplicationFactoryFixture : IAsyncLifetime
 		return builder.ConnectionString;
 	}
 
+	internal AsyncServiceScope CreateServiceScope() => GetFactory().Services.CreateAsyncScope();
+
 	public async Task<UserId> CreateUserAsync(
 		string name = "Test User",
 		bool isAdministrator = false,

@@ -20,6 +20,9 @@
 		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
 		<PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
 		<PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+		<PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+		<PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
 		<PackageVersion Include="Refit" Version="16.4.0" />
 		<PackageVersion Include="Resend" Version="0.26.0" />
 		<PackageVersion Include="Scalar.AspNetCore" Version="2.21.0" />

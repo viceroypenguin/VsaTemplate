@@ -129,6 +129,16 @@ TypeScript, styles, and npm configuration. The frontend is part of the existing 
 JavaScript project to keep synchronized. Set `Web` as the startup project to serve the compiled UI, or run Vite alongside
 it for frontend development.
 
+### Export telemetry
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` to your collector's base URL to export HTTP and database traces and database metrics.
+The exporter defaults to gRPC. For a collector that accepts OTLP over HTTP, set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
+The service name defaults to `VsaTemplate` and can be set with `OTEL_SERVICE_NAME`.
+
+LinqToDB commands emit client spans and the `db.client.operation.duration` histogram in seconds. The telemetry records
+the SQL operation and a bounded error category for failed commands. Database spans join the current trace when one is
+available. SQL text, parameter values, and exception messages stay out of these database signals.
+
 ### Run checks
 
 From `Web/ClientApp`:

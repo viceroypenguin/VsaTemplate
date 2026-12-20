@@ -23,6 +23,7 @@ using VsaTemplate.Web.Infrastructure.Emails;
 using VsaTemplate.Web.Infrastructure.Exceptions;
 using VsaTemplate.Web.Infrastructure.Logging;
 using VsaTemplate.Web.Infrastructure.Middleware;
+using VsaTemplate.Web.Infrastructure.Startup;
 using Log = Serilog.Log;
 
 Log.Logger = new LoggerConfiguration()
@@ -36,6 +37,7 @@ try
 	builder.Configuration.AddJsonFile("secrets.json", optional: true);
 
 	builder.ConfigureSerilog();
+	builder.ConfigureOpenTelemetry();
 
 	builder.Services.AddWebAuthentication();
 
