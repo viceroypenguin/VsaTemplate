@@ -133,11 +133,17 @@ it for frontend development.
 
 Set `OTEL_EXPORTER_OTLP_ENDPOINT` to your collector's base URL to export HTTP and database traces and database metrics.
 The exporter defaults to gRPC. For a collector that accepts OTLP over HTTP, set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
-The service name defaults to `VsaTemplate` and can be set with `OTEL_SERVICE_NAME`.
+The service name defaults to `VsaTemplate` and can be set with `OTEL_SERVICE_NAME`. For an app on Infrastructure's shared
+Docker network, use `http://otel-collector:4317` as the gRPC endpoint.
 
-LinqToDB commands emit client spans and the `db.client.operation.duration` histogram in seconds. The telemetry records
-the SQL operation and a bounded error category for failed commands. Database spans join the current trace when one is
-available. SQL text, parameter values, and exception messages stay out of these database signals.
+LinqToDB commands emit client spans and the `db.client.operation.duration` histogram in seconds. They carry a logical
+`db.namespace` of `application` or `immediate_jobs`, along with the SQL operation and a bounded error category for failed
+commands. Database spans join the current trace when one is available. Choose the service and namespace in the shared
+Grafana **Database Queries** dashboard. [Infrastructure observability stack](https://github.com/viceroypenguin/Infrastructure/tree/main/otel-observability)
+
+Forks enabling Immediate.Jobs use `UseLinqToDB<ImmediateJobsDbContext>(schema: "Jobs")` for job storage. That connection
+uses the application's SQL Server settings and labels storage queries `immediate_jobs`. Job handlers keep using
+`DbContext` for application data, which labels those queries `application` even inside a job trace.
 
 ### Run checks
 

@@ -28,16 +28,9 @@ public sealed partial class DbContext(
 	TimeProvider timeProvider,
 	DatabaseInitializationState initialization
 ) : DataConnection(
-	new DataOptions()
-		.UseDataProvider(
-			SqlServerTools.GetDataProvider(
-				SqlServerVersion.v2025,
-				SqlServerProvider.MicrosoftDataSqlClient
-			)
-		)
-		.UseConnectionString(GetConnectionString(options.Value, initialization))
+	CreateDataOptions(GetConnectionString(options.Value, initialization))
 		.UseMappingSchema(MappingSchema)
-		.WithDatabaseTelemetry()
+		.WithApplicationDatabaseTelemetry()
 )
 {
 	private static new readonly MappingSchema MappingSchema = BuildMappingSchema();
@@ -53,6 +46,16 @@ public sealed partial class DbContext(
 				.SchemaName(name: null)
 				.DatabaseName(db),
 		};
+
+	internal static DataOptions CreateDataOptions(string connectionString) =>
+		new DataOptions()
+			.UseDataProvider(
+				SqlServerTools.GetDataProvider(
+					SqlServerVersion.v2025,
+					SqlServerProvider.MicrosoftDataSqlClient
+				)
+			)
+			.UseConnectionString(connectionString);
 
 	private static string GetConnectionString(DbContextOptions options, DatabaseInitializationState initialization)
 	{

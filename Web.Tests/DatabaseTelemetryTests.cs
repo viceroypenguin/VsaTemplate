@@ -13,7 +13,7 @@ public sealed class DatabaseTelemetryTests(ApplicationFactoryFixture fixture)
 	private const string InstrumentationName = "VsaTemplate.Database";
 
 	[Fact]
-	public async Task SqlCommandsEmitCorrelatedSpansAndDurationsWithBoundedTags()
+	public async Task ApplicationAndImmediateJobsCommandsEmitSeparateDatabaseTelemetry()
 	{
 		var token = TestContext.Current.CancellationToken;
 		using var parent = new Activity("database telemetry test");
@@ -51,6 +51,7 @@ public sealed class DatabaseTelemetryTests(ApplicationFactoryFixture fixture)
 
 		await using var scope = fixture.CreateServiceScope();
 		var db = scope.ServiceProvider.GetRequiredService<DbContext>();
+		var jobsDb = scope.ServiceProvider.GetRequiredService<ImmediateJobsDbContext>();
 
 		Assert.Equal(
 			"sample value",
@@ -60,38 +61,54 @@ public sealed class DatabaseTelemetryTests(ApplicationFactoryFixture fixture)
 				token
 			)
 		);
-		await Assert.ThrowsAsync<SqlException>(() => db.ExecuteAsync<int>("SELECT [missing_column];", token));
+		Assert.Equal(42, await jobsDb.ExecuteAsync<int>("SELECT 42;", token));
+		await Assert.ThrowsAsync<SqlException>(() => jobsDb.ExecuteAsync<int>("SELECT [missing_column];", token));
 
 		Assert.Collection(
 			durations,
-			duration => AssertDuration(duration),
-			duration => AssertDuration(duration, "database_error")
+			duration => AssertDuration(duration, "application"),
+			duration => AssertDuration(duration, "immediate_jobs"),
+			duration => AssertDuration(duration, "immediate_jobs", "database_error")
 		);
-		Assert.Collection(spans, span => AssertSpan(span), span => AssertSpan(span, "database_error"));
+		Assert.Collection(
+			spans,
+			span => AssertSpan(span, "application"),
+			span => AssertSpan(span, "immediate_jobs"),
+			span => AssertSpan(span, "immediate_jobs", "database_error")
+		);
 	}
 
-	private static void AssertDuration((double Seconds, string? Unit, TagList Tags) duration, string? error = null)
+	private static void AssertDuration(
+		(double Seconds, string? Unit, TagList Tags) duration,
+		string databaseNamespace,
+		string? error = null
+	)
 	{
 		Assert.Equal("s", duration.Unit);
 		Assert.True(duration.Seconds >= 0);
-		AssertTags(duration.Tags, error);
+		AssertTags(duration.Tags, databaseNamespace, error);
 	}
 
-	private static void AssertSpan(Activity span, string? error = null)
+	private static void AssertSpan(Activity span, string databaseNamespace, string? error = null)
 	{
 		Assert.Equal("SELECT", span.DisplayName);
 		Assert.Equal(ActivityKind.Client, span.Kind);
 		Assert.Equal(error is null ? ActivityStatusCode.Unset : ActivityStatusCode.Error, span.Status);
 		Assert.Null(span.StatusDescription);
 		Assert.Empty(span.Events);
-		AssertTags(span.TagObjects, error);
+		AssertTags(span.TagObjects, databaseNamespace, error);
 	}
 
-	private static void AssertTags(IEnumerable<KeyValuePair<string, object?>> tags, string? error)
+	private static void AssertTags(
+		IEnumerable<KeyValuePair<string, object?>> tags,
+		string databaseNamespace,
+		string? error
+	)
 	{
 		var values = tags.ToDictionary(tag => tag.Key, tag => tag.Value, StringComparer.Ordinal);
-		Assert.Equal(error is null ? 2 : 3, values.Count);
+		Assert.Equal(error is null ? 3 : 4, values.Count);
 		Assert.Equal("microsoft.sql_server", values["db.system.name"]);
+		Assert.Equal(databaseNamespace, values["db.namespace"]);
 		Assert.Equal("SELECT", values["db.operation.name"]);
 		if (error is not null)
 			Assert.Equal(error, values["error.type"]);

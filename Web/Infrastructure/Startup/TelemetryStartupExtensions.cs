@@ -20,6 +20,7 @@ internal static class TelemetryStartupExtensions
 				tracing => tracing
 					.AddAspNetCoreInstrumentation()
 					.AddSource(DatabaseTelemetry.InstrumentationName)
+					.AddSource("Immediate.Jobs")
 					.AddOtlpExporter()
 			)
 			.WithMetrics(

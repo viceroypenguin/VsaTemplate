@@ -17,31 +17,42 @@ internal static class DatabaseTelemetry
 	private static readonly Histogram<double> CommandDuration = Meter.CreateHistogram<double>(
 		DurationName,
 		unit: "s",
-		description: "Database command execution time."
+		description: "Duration of database client operations."
 	);
 
 	private static readonly string[] SqlOperations = ["SELECT", "INSERT", "UPDATE", "DELETE", "MERGE", "EXECUTE"];
 
-	public static DataOptions WithDatabaseTelemetry(this DataOptions options) =>
+	public static DataOptions WithApplicationDatabaseTelemetry(this DataOptions options) =>
+		Configure(options, static trace => ObserveCommand(trace, "application"));
+
+	public static DataOptions WithImmediateJobsDatabaseTelemetry(this DataOptions options) =>
+		Configure(options, static trace => ObserveCommand(trace, "immediate_jobs"));
+
+	private static DataOptions Configure(DataOptions options, Action<TraceInfo> observe) =>
 		CommandDuration.Enabled || Activities.HasListeners()
-			? options.UseTracing(TraceLevel.Info, ObserveCommand)
+			? options.UseTracing(TraceLevel.Info, observe)
 			: options;
 
-	private static void ObserveCommand(TraceInfo trace)
+	private static void ObserveCommand(TraceInfo trace, string databaseNamespace)
 	{
 		if (trace.TraceInfoStep is not (TraceInfoStep.AfterExecute or TraceInfoStep.Error)
 			|| trace.Operation is not (TraceOperation.ExecuteReader or TraceOperation.ExecuteNonQuery
 				or TraceOperation.ExecuteScalar or TraceOperation.BulkCopy)
-			|| trace.ExecutionTime is not { } elapsed
-			|| (!CommandDuration.Enabled && !Activities.HasListeners()))
+			|| trace.ExecutionTime is not { } elapsed)
 		{
 			return;
 		}
+
+		var recordDuration = CommandDuration.Enabled;
+		var recordSpan = Activities.HasListeners();
+		if (!recordDuration && !recordSpan)
+			return;
 
 		var operation = trace.Operation == TraceOperation.BulkCopy ? "INSERT" : GetOperation(trace.Command);
 		var tags = new TagList
 		{
 			{ "db.system.name", "microsoft.sql_server" },
+			{ "db.namespace", databaseNamespace },
 			{ "db.operation.name", operation },
 		};
 
@@ -49,10 +60,11 @@ internal static class DatabaseTelemetry
 		if (failed)
 			tags.Add("error.type", trace.Exception is OperationCanceledException ? "canceled" : "database_error");
 
-		CommandDuration.Record(elapsed.TotalSeconds, tags);
+		if (recordDuration)
+			CommandDuration.Record(elapsed.TotalSeconds, tags);
 
 		// Completion supplies the command timestamps and still runs inside the caller's activity.
-		if (trace.StartTime is not { } startedAt)
+		if (!recordSpan || trace.StartTime is not { } startedAt)
 			return;
 
 		using var activity = Activities.StartActivity(
